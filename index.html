@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>평균평점계산기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{color-scheme:light;--bg:#f5f7fa;--surface:#fff;--border:#dce3ec;--text:#182234;--muted:#647184;--accent:#2858db;--accent-bg:#edf2ff;--danger:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","맑은 고딕",sans-serif;font-size:16px;font-variant-numeric:tabular-nums}
+main{max-width:1400px;margin:auto;padding:36px 28px 64px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:12px}
+h1{font-size:28px;letter-spacing:-.055em;font-weight:760;margin:0}
+button,select{font:inherit}
+button,.file-button{background:var(--surface);border:1px solid var(--border);cursor:pointer;color:var(--muted);border-radius:9px;padding:10px 14px;font-size:14px;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover,.file-button:hover{background:#edf1f6;color:var(--text)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,.file-button:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.file-button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.file-button.primary:hover{background:#214bc3}
+.upload{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:18px;transition:border-color .15s,background .15s}
+.upload.empty{min-height:128px;border:1.5px dashed #bfcadd}
+.upload.dragging{border-color:var(--accent);background:var(--accent-bg)}
+.upload-copy{min-width:0;display:flex;align-items:center;gap:12px;flex:1}
+.file-icon{width:38px;height:38px;border-radius:10px;background:#edf2ff;color:var(--accent);display:grid;place-items:center;flex-shrink:0}
+.file-title{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.file-sub{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
+.file-sub.error{color:var(--danger)}
+#file-input{position:absolute;left:-9999px;width:1px;height:1px}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 26px;border:1px solid var(--border);background:var(--surface);border-radius:14px;margin-bottom:22px}
+.summary-left{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+.summary-title{font-size:17px;font-weight:700}
+.range{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:15px;font-weight:600;white-space:nowrap}
+.summary-right{display:flex;align-items:center;gap:20px;text-align:right}
+.total-score{font-size:45px;line-height:1;letter-spacing:-.065em;font-weight:800;color:var(--accent)}
+.scale{font-size:16px;font-weight:600;color:var(--muted)}
+.total-credits{color:var(--muted);font-size:14px;font-weight:500;line-height:1.55}
+.semesters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.semester{border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}
+.sem-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 20px 17px;border-bottom:1px solid var(--border)}
+.sem-title{font-size:21px;font-weight:760;letter-spacing:-.035em;margin:0}
+.sem-sub{font-size:12px;color:var(--muted);font-weight:550;margin-top:5px}
+.sem-gpa{color:var(--accent);font-size:27px;letter-spacing:-.04em;font-weight:760;text-align:right}
+.sem-gpa small{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+thead{background:#f7f9fc;color:var(--muted);font-size:12px;font-weight:600}
+th{font-weight:650;text-align:left;padding:10px 16px}
+th:nth-child(2),th:nth-child(3){text-align:center}
+th:nth-child(2){width:48px;padding:10px 4px}
+th:nth-child(3){width:98px;padding:10px 12px}
+td{padding:9px 16px;border-top:1px solid #eef1f5;font-size:14px;font-weight:550;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+td:nth-child(2){text-align:center;color:var(--muted);font-weight:600;padding:9px 4px}
+td:nth-child(3){padding:7px 12px;text-align:center}
+select{appearance:none;-webkit-appearance:none;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23647184' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;border:1px solid #d5ddea;border-radius:7px;color:var(--text);padding:8px 28px 8px 9px;min-height:36px;font-size:14px;font-weight:650;cursor:pointer}
+.grade-select{width:100%;text-align:left;font-weight:650}
+.grade-select.unset{color:#8490a2;font-weight:450}
+.grade-select.graded{background-color:var(--accent-bg);border-color:#cbd7f9;color:#214fca}
+#cutoff{min-width:87px}
+[hidden]{display:none!important}
+@media(max-width:1100px){.semesters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:690px){main{padding:20px 13px 36px}h1{font-size:23px}.upload{padding:14px;gap:10px}.file-icon{display:none}.summary{padding:17px;align-items:flex-start;flex-direction:column;gap:17px}.summary-left{gap:10px;justify-content:space-between;width:100%}.summary-right{justify-content:space-between;width:100%;align-items:flex-end;text-align:left}.total-score{font-size:40px}.total-credits{text-align:right}.semesters{grid-template-columns:1fr;gap:12px}.semester{border-radius:12px}.sem-head{padding:16px}.grade-select{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>평균평점계산기</h1><button type="button" id="reset" disabled>성적 초기화</button></header>
+<section class="upload empty" id="drop">
+  <div class="upload-copy"><div class="file-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 12h7M9 16h7"/></svg></div><div><div class="file-title" id="file-title">수강신청 엑셀 파일</div><div class="file-sub" id="file-sub" aria-live="polite">.xlsx 파일을 선택하거나 여기에 놓으세요.</div></div></div>
+  <label class="file-button primary" for="file-input"><input type="file" id="file-input" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">파일 선택</label>
+</section>
+<section class="summary" id="summary" hidden aria-label="누적 평균평점">
+  <div class="summary-left"><div class="summary-title">누적 평균평점</div><label class="range" for="cutoff">1-1 ~ <select id="cutoff" aria-label="누적 계산 종료 학기"></select></label></div>
+  <div class="summary-right"><div><span class="total-score" id="cumulative" aria-live="polite">—</span> <span class="scale">/ 4.3</span></div><div class="total-credits" id="cumulative-credits"></div></div>
+</section>
+<section class="semesters" id="semesters" aria-label="학기별 평균평점"></section>
+</main>
+<script>
+"use strict";
+const GRADES={"A+":43,"A0":40,"A-":37,"B+":33,"B0":30,"B-":27,"C+":23,"C0":20,"C-":17,"D+":13,"D0":10,"D-":7};
+const TERMS=["1-1","1-2","1-겨울","2-1","2-2","2-겨울","3-1","3-2","3-겨울"];
+const STORAGE="sshs-gpa-import-v1",decoder=new TextDecoder("utf-8");
+const norm=s=>String(s??"").replace(/\s+/g,"").trim();
+const clean=s=>String(s??"").trim().replace(/\s+/g," ");
+const hasGrade=g=>Object.prototype.hasOwnProperty.call(GRADES,g);
+function termIndex(value){
+  const s=norm(value);
+  const m=s.match(/^([123])학년(?:([12])학기|겨울(?:계절|학기)?(?:\/복학생중복학기)?)$/);
+  if(m)return (Number(m[1])-1)*3+(m[2]?Number(m[2])-1:2);
+  if(TERMS.includes(s))return TERMS.indexOf(s);
+  return -1;
+}
+function courseCell(value){
+  const m=String(value??"").trim().match(/^(.+?)\s*\((\d+(?:\.\d+)?)\)$/);
+  if(!m)return null;
+  const n=clean(m[1]),c=Number(m[2]);
+  return n&&c>0&&c<=20?[n,c]:null;
+}
+function isArts(name,category){
+  if(norm(category).includes("예체능")||["체육","미술","음악","예술"].includes(norm(category)))return true;
+  return /^(건강과체육|여가와체육|생활체육|체육|생활미술|미술|생활음악|음악|디자인|예술사)(?:[ⅠⅡⅢⅣⅤIVX12345]*)$/.test(norm(name));
+}
+function getCell(row,col){return row?.[col]??""}
+function findDataHeader(rows){
+  for(let i=0;i<Math.min(rows.length,40);i++){
+    const row=rows[i]||[],n=row.map(norm),category=n.indexOf("교과"),name=n.indexOf("과목명"),credit=n.indexOf("학점"),term=n.indexOf("과목별수강학기");
+    if(category>=0&&name>=0&&credit>=0)return {index:i,category,name,credit,term};
+  }
+  return null;
+}
+function dataCourses(rows){
+  const header=findDataHeader(rows),out=[];
+  if(!header)return out;
+  for(let i=header.index+1;i<rows.length;i++){
+    const row=rows[i],name=clean(getCell(row,header.name)),credit=Number(getCell(row,header.credit)),category=clean(getCell(row,header.category)),term=header.term<0?-1:termIndex(getCell(row,header.term));
+    if(name&&Number.isFinite(credit)&&credit>0&&credit<=20)out.push({name,credit,category,term});
+  }
+  return out;
+}
+function studentId(rows){
+  for(let i=0;i<Math.min(rows.length,40);i++){
+    const r=rows[i]||[],n=r.map(norm),a=n.indexOf("학번"),b=n.indexOf("이름");
+    if(a>=0&&b>=0){
+      const id=clean(getCell(rows[i+1],a)),name=clean(getCell(rows[i+1],b));
+      if(id&&name)return id+"-"+name;
+    }
+  }
+  return "";
+}
+function extractPlan(rows,dataRows=[]){
+  const known=dataCourses(dataRows),categories=new Map(known.map(c=>[norm(c.name),c.category]));
+  const terms=TERMS.map((name,index)=>({name,index,courses:[]}));
+  let excluded=0,found=0,method="";
+  const seen=new Set();
+  function add(index,name,credit){
+    if(index<0||index>=terms.length||!name||!Number.isFinite(credit)||credit<=0||credit>20)return;
+    const key=index+"|"+norm(name);
+    if(seen.has(key))return;
+    seen.add(key);
+    if(isArts(name,categories.get(norm(name)))){excluded++;return}
+    terms[index].courses.push([name,credit]);found++;
+  }
+  let marker=-1,markerCol=-1;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i]||[],j=row.findIndex(v=>norm(v).includes("학기별수강과목목록"));
+    if(j>=0){marker=i;markerCol=j;break;}
+  }
+  function headerFor(start,end,minCol=0){
+    let best=null;
+    for(let i=start;i<Math.min(rows.length,end);i++){
+      const pair=(rows[i]||[]).map((v,j)=>[termIndex(v),j]).filter(([k,j])=>k>=0&&j>=minCol);
+      const distinct=new Map();for(const [k,j] of pair)if(!distinct.has(k))distinct.set(k,j);
+      if(distinct.size>=4&&(!best||distinct.size>best.columns.length))best={row:i,columns:[...distinct.entries()]};
+    }
+    return best;
+  }
+  const header=marker>=0?(headerFor(marker,marker+8,Math.max(0,markerCol-2))||headerFor(marker,marker+8)):headerFor(0,Math.min(rows.length,50));
+  if(header){
+    for(let i=header.row+1;i<Math.min(rows.length,header.row+80);i++){
+      for(const [term,col] of header.columns){
+        const input=courseCell(getCell(rows[i],col));
+        if(input)add(term,input[0],input[1]);
+      }
+    }
+    if(found)method="학기별 목록";
+  }
+  if(!found&&known.some(c=>c.term>=0)){
+    for(const c of known)if(c.term>=0)add(c.term,c.name,c.credit);
+    if(found)method="기초데이터";
+  }
+  if(!found){
+    // 수식으로 만들어지는 학기별 목록의 캐시가 비어 있는 경우: 직접 입력한 과목명, 학점, 수강학기 셀을 읽는다.
+    for(const row of rows){
+      if(!row)continue;
+      for(let j=0;j+2<row.length;j++){
+        const name=clean(row[j]),credit=Number(row[j+1]),term=termIndex(row[j+2]);
+        if(term<0||!name||!Number.isFinite(credit)||credit<=0||credit>20)continue;
+        if(categories.has(norm(name))||/^[가-힣A-Za-zⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅩⅩⅤ0-9_· -]+$/.test(name))add(term,name,credit);
+      }
+    }
+    if(found)method="수강신청";
+  }
+  if(!found)throw Error("수강신청 과목을 찾지 못했습니다. 학교 수강신청 양식의 .xlsx 파일인지 확인해 주세요.");
+  return {semesters:terms.filter(s=>s.courses.length),excluded,student:studentId(rows),method};
+}
+// XLSX의 ZIP 및 XML을 브라우저 내에서 해석한다. 외부 JS나 파일 업로드를 사용하지 않는다.
+function normalizePath(path){
+  const parts=[];for(const p of path.replace(/\\/g,"/").split("/")){if(p===".." )parts.pop();else if(p&&p!==".")parts.push(p);}return parts.join("/");
+}
+function openZip(buffer){
+  const bytes=new Uint8Array(buffer),dv=new DataView(buffer);
+  if(bytes.length<22)throw Error("올바른 XLSX 파일이 아닙니다.");
+  let eocd=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}
+  if(eocd<0)throw Error("XLSX 압축 파일을 읽을 수 없습니다.");
+  const count=dv.getUint16(eocd+10,true),offset=dv.getUint32(eocd+16,true),entries=new Map();
+  if(count===65535||offset===4294967295)throw Error("이 파일의 압축 형식은 지원하지 않습니다.");
+  for(let i=0,pos=offset;i<count;i++){
+    if(pos+46>bytes.length||dv.getUint32(pos,true)!==0x02014b50)throw Error("XLSX 파일 구조를 읽을 수 없습니다.");
+    const method=dv.getUint16(pos+10,true),csize=dv.getUint32(pos+20,true),usize=dv.getUint32(pos+24,true);
+    const nl=dv.getUint16(pos+28,true),el=dv.getUint16(pos+30,true),cl=dv.getUint16(pos+32,true),local=dv.getUint32(pos+42,true);
+    const name=decoder.decode(bytes.subarray(pos+46,pos+46+nl));
+    entries.set(normalizePath(name),{method,csize,usize,local});pos+=46+nl+el+cl;
+  }
+  async function get(path){
+    const e=entries.get(normalizePath(path));if(!e)return null;
+    if(e.usize>80*1024*1024||e.local+30>bytes.length||dv.getUint32(e.local,true)!==0x04034b50)throw Error("XLSX의 일부를 읽을 수 없습니다.");
+    const begin=e.local+30+dv.getUint16(e.local+26,true)+dv.getUint16(e.local+28,true);
+    if(begin+e.csize>bytes.length)throw Error("XLSX가 손상되었습니다.");
+    const part=bytes.slice(begin,begin+e.csize);
+    if(e.method===0)return decoder.decode(part);
+    if(e.method!==8)throw Error("지원하지 않는 압축 방식입니다.");
+    if(typeof DecompressionStream==="undefined")throw Error("최신 Chrome 또는 Edge에서 열어 주세요.");
+    let stream;
+    try{stream=new Blob([part]).stream().pipeThrough(new DecompressionStream("deflate-raw"))}
+    catch{throw Error("이 브라우저는 XLSX 압축 해제를 지원하지 않습니다. 최신 Chrome 또는 Edge에서 열어 주세요.");}
+    const result=await new Response(stream).arrayBuffer();
+    return decoder.decode(new Uint8Array(result));
+  }
+  return {get,entries};
+}
+function xml(str){
+  if(str==null)return null;
+  const doc=new DOMParser().parseFromString(str,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length)throw Error("엑셀 내부 XML을 읽을 수 없습니다.");
+  return doc;
+}
+function elements(parent,name){return parent?Array.from(parent.getElementsByTagNameNS("*",name)):[]}
+function first(parent,name){return elements(parent,name)[0]}
+function textOf(parent,name){return first(parent,name)?.textContent??""}
+function colIndex(letter){
+  let col=0;for(const c of letter)col=col*26+c.charCodeAt(0)-64;return col-1;
+}
+function parseSheet(data,strings){
+  const doc=xml(data),out=[];
+  for(const row of elements(doc,"row")){
+    const number=Number(row.getAttribute("r"));if(!number||number>5000)continue;
+    const values=[];
+    for(const cell of elements(row,"c")){
+      const ref=cell.getAttribute("r")||"",m=ref.match(/^([A-Z]+)\d+$/);
+      if(!m)continue;
+      const index=colIndex(m[1]);if(index<0||index>500)continue;
+      const type=cell.getAttribute("t"),value=textOf(cell,"v");
+      switch(type){
+        case "s":values[index]=strings[Number(value)]??"";break;
+        case "inlineStr":values[index]=elements(first(cell,"is"),"t").map(t=>t.textContent).join("");break;
+        case "str":values[index]=value;break;
+        case "e":values[index]="";break;
+        default:values[index]=value;
+      }
+    }
+    out[number-1]=values;
+  }
+  return out;
+}
+async function readWorkbook(buffer){
+  const zip=openZip(buffer),book=xml(await zip.get("xl/workbook.xml")),rels=xml(await zip.get("xl/_rels/workbook.xml.rels"));
+  if(!book||!rels)throw Error("학교 수강신청용 .xlsx 파일을 선택해 주세요.");
+  const relMap=new Map(elements(rels,"Relationship").map(r=>[r.getAttribute("Id"),r.getAttribute("Target")]));
+  let strings=[];
+  const shared=xml(await zip.get("xl/sharedStrings.xml"));
+  if(shared)strings=elements(shared,"si").map(si=>elements(si,"t").map(t=>t.textContent).join(""));
+  const sheets=elements(book,"sheet");
+  const locate=(name)=>sheets.find(s=>norm(s.getAttribute("name"))===name)||sheets.find(s=>norm(s.getAttribute("name")).includes(name));
+  let plan=locate("수강신청"),data=locate("기초데이터");
+  if(!plan)throw Error("‘수강신청’ 시트를 찾지 못했습니다.");
+  async function read(sheet){
+    if(!sheet)return [];
+    const id=sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")||sheet.getAttribute("r:id");
+    const target=relMap.get(id);
+    if(!target)throw Error("엑셀 시트의 위치를 찾지 못했습니다.");
+    const path=target.startsWith("/")?normalizePath(target):normalizePath("xl/"+target);
+    const raw=await zip.get(path);
+    if(!raw)throw Error("엑셀 시트를 읽지 못했습니다.");
+    return parseSheet(raw,strings);
+  }
+  const [planRows,dataRows]=await Promise.all([read(plan),read(data)]);
+  return extractPlan(planRows,dataRows);
+}
+// 저장과 계산
+const $=id=>document.getElementById(id);
+const cutoff=$("cutoff"),container=$("semesters"),drop=$("drop"),fileInput=$("file-input");
+let dataset=null,controls=[],busy=false;
+function readStore(){try{const o=JSON.parse(localStorage.getItem(STORAGE)||"{}");return o&&typeof o==="object"?o:{}}catch{return {}}}
+let state=readStore(),sets=state.sets&&typeof state.sets==="object"?state.sets:{};
+function datasetKey(plan,fileName){
+  // 학번·이름이 있으면 수강 과목 변경 후에도 동일 과목의 성적을 유지한다.
+  return plan.student?"student:"+plan.student:"file:"+fileName+"|"+JSON.stringify(plan.semesters.map(s=>[s.name,s.courses]));
+}
+function courseKey(semester,name){return semester.name+"|"+norm(name)}
+function calculate(rows,digits=2){
+  let weighted=0,credits=0,total=0;
+  for(const row of rows){total+=row.credit;if(hasGrade(row.select.value)){credits+=row.credit;weighted+=row.credit*GRADES[row.select.value];}}
+  return {gpa:credits?(weighted/(10*credits)).toFixed(digits):"—",credits,total};
+}
+function preserve(){
+  if(!dataset)return;
+  const record=sets[dataset.key]||{grades:{}},grades={...record.grades};
+  for(const row of controls){
+    if(hasGrade(row.select.value))grades[row.key]=row.select.value;else delete grades[row.key];
+  }
+  sets[dataset.key]={grades,cutoff:cutoff.value};
+  try{localStorage.setItem(STORAGE,JSON.stringify({sets,last:dataset}));}catch{}
+}
+function update(){
+  if(!dataset)return;
+  for(const row of controls){
+    const graded=hasGrade(row.select.value);
+    row.select.classList.toggle("graded",graded);row.select.classList.toggle("unset",!graded);
+  }
+  for(const sem of dataset.semesters){
+    const r=calculate(controls.filter(row=>row.term===sem.index));
+    $("gpa-"+sem.index).textContent=r.gpa;
+    $("credits-"+sem.index).textContent=r.credits+" / "+r.total+"학점 입력";
+  }
+  const r=calculate(controls.filter(row=>row.term<=Number(cutoff.value)),3);
+  $("cumulative").textContent=r.gpa;
+  $("cumulative-credits").textContent=r.credits+" / "+r.total+"학점 입력";
+  preserve();
+}
+function render(data){
+  dataset=data;controls=[];container.replaceChildren();cutoff.replaceChildren();
+  const saved=sets[dataset.key]||{};
+  for(const sem of dataset.semesters){
+    const opt=document.createElement("option");opt.value=String(sem.index);opt.textContent=sem.name;cutoff.append(opt);
+    const card=document.createElement("article");card.className="semester";
+    const total=sem.courses.reduce((sum,item)=>sum+item[1],0);
+    card.innerHTML='<div class="sem-head"><div><h2 class="sem-title"></h2><div class="sem-sub" id="credits-'+sem.index+'">0 / '+total+'학점 입력</div></div><div class="sem-gpa" aria-live="polite"><span id="gpa-'+sem.index+'">—</span> <small>/ 4.3</small></div></div><table><thead><tr><th scope="col">과목</th><th scope="col">학점</th><th scope="col">성적</th></tr></thead><tbody></tbody></table>';
+    card.querySelector("h2").textContent=sem.name;
+    const body=card.querySelector("tbody");
+    for(const [name,credit] of sem.courses){
+      const tr=document.createElement("tr"),key=courseKey(sem,name);
+      const title=document.createElement("td");title.textContent=name.replace("_"," · ");tr.append(title);
+      const number=document.createElement("td");number.textContent=credit;tr.append(number);
+      const field=document.createElement("td"),select=document.createElement("select");select.className="grade-select";
+      select.setAttribute("aria-label",sem.name+" "+name+" 성적");
+      select.add(new Option("—",""));for(const g of Object.keys(GRADES))select.add(new Option(g,g));
+      if(hasGrade(saved.grades?.[key]))select.value=saved.grades[key];
+      select.addEventListener("change",update);field.append(select);tr.append(field);body.append(tr);controls.push({term:sem.index,key,credit,select});
+    }
+    container.append(card);
+  }
+  const lastThrough31=dataset.semesters.filter(s=>s.index<=6).at(-1)||dataset.semesters.at(-1);
+  cutoff.value=dataset.semesters.some(s=>String(s.index)===String(saved.cutoff))?String(saved.cutoff):String(lastThrough31.index);
+  $("file-title").textContent=dataset.fileName;
+  const count=controls.length,total=controls.reduce((sum,row)=>sum+row.credit,0);
+  $("file-sub").textContent=count+"과목 · "+total+"학점"+(dataset.excluded?" · 예체능 "+dataset.excluded+"과목 제외":"");
+  $("file-sub").classList.remove("error");drop.classList.remove("empty");$("summary").hidden=false;$("reset").disabled=false;
+  update();
+}
+async function loadFile(file){
+  if(!file||busy)return;
+  if(!/\.(xlsx|xlsm)$/i.test(file.name)){$("file-sub").textContent=".xlsx 또는 .xlsm 파일을 선택해 주세요."; $("file-sub").classList.add("error");return}
+  if(file.size>30*1024*1024){$("file-sub").textContent="30MB 이하의 수강신청 파일을 선택해 주세요."; $("file-sub").classList.add("error");return}
+  busy=true;$("file-sub").classList.remove("error");$("file-sub").textContent="불러오는 중…";
+  try{
+    const plan=await readWorkbook(await file.arrayBuffer());
+    const data={...plan,fileName:file.name,key:datasetKey(plan,file.name)};
+    render(data);
+  }catch(e){$("file-sub").textContent=e.message||"파일을 읽을 수 없습니다."; $("file-sub").classList.add("error")}
+  finally{busy=false;fileInput.value=""}
+}
+fileInput.addEventListener("change",()=>loadFile(fileInput.files[0]));
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("dragging")});
+drop.addEventListener("dragleave",e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove("dragging")});
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("dragging");loadFile(e.dataTransfer.files[0])});
+cutoff.addEventListener("change",update);
+$("reset").addEventListener("click",()=>{
+  if(!dataset)return;
+  if(controls.some(row=>row.select.value)&&!confirm("이 파일의 입력한 성적을 초기화할까요?"))return;
+  controls.forEach(row=>row.select.value="");sets[dataset.key]={grades:{},cutoff:cutoff.value};update();
+});
+if(state.last&&Array.isArray(state.last.semesters)&&state.last.semesters.length&&state.last.key){try{render(state.last)}catch{dataset=null;controls=[];container.replaceChildren();$("summary").hidden=true;}}
+</script>
+</body>
+</html>
